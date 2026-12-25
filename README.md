@@ -4,15 +4,15 @@
 
 [Download Wallpaper Engine package / 下载离线壁纸包](https://uotonloong.github.io/Christmas-Lights/Christmas-Lights-Wallpaper.zip)
 
-![Christmas Lights — starry tree and circuit tree](preview.jpg)
+![Christmas Lights — circuit tree and starry tree](preview.jpg)
 
-A quiet Christmas wallpaper, with a starry particle tree and a decorative circuit tree. Each light gradually illuminates, shimmers gently, and fades in sequence in a continuous 60-second cycle.
+A quiet Christmas wallpaper, with a starry particle tree and a circuit-schematic tree. Each light gradually illuminates, shimmers gently, and fades in sequence in a continuous 60-second cycle.
 
-- Two modes: starry tree (90 bulbs), circuit tree (48 bulbs).
+- Two modes: circuit tree (48 individually switched parallel lamps, default; DC source, master switch and animated rheostat), starry tree (90 bulbs).
 - Responsive 16:9, 9:16, ultrawide and 4K layouts.
-- Entirely self-contained HTML; no network, external fonts, or dependencies.
+- Entirely self-contained HTML; no network dependencies; embedded copyright font subsets.
 - Default 30 FPS, integrates Wallpaper Engine FPS and pause settings.
-- Hover over the upper-right corner to change the theme or hide the greeting. Press M to switch modes or Space to pause in the browser.
+- Hover over the upper-right corner to change the theme. The copyright line alternates between Chinese and English every six seconds. Press M to switch modes or Space to pause in the browser.
 
 ## Wallpaper Engine
 
