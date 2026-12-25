@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>星光圣诞 · Christmas Lights</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050810}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#b3bdc2;user-select:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(ellipse at 50% 51%,#102522 0%,#09151a 28%,#060b13 61%,#04070d 100%);}
+.greeting{position:absolute;left:50%;bottom:max(4.5%,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;white-space:nowrap;pointer-events:none;opacity:.8}
+.greeting strong{font-family:Georgia,"Times New Roman",serif;font-size:clamp(15px,2.4vmin,32px);font-weight:400;letter-spacing:.24em;color:#e2caa2;text-shadow:0 0 18px #b18645aa}
+.greeting small{display:block;font-size:clamp(9px,1.0vmin,14px);letter-spacing:.34em;margin-top:.85em;color:#82968f}
+#menu{position:absolute;right:clamp(12px,2vw,32px);top:clamp(12px,2vw,32px);display:flex;gap:6px;opacity:.18;transition:opacity .4s}
+#menu:hover,#menu:focus-within{opacity:1}button{font-weight:500;line-height:1.2;font-family:inherit;font-size:11px;border:1px solid #5d777a45;border-radius:22px;background:#0a1519b0;color:#b2c5c3;padding:9px 12px;cursor:pointer;letter-spacing:.04em}
+button[aria-pressed=true]{color:#fff1cf;border-color:#9d825780;background:#66523a40}
+@media(max-width:580px){#menu{right:12px;top:12px}.greeting{bottom:7%}}
+@media(prefers-reduced-motion:reduce){#menu{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="渐次点亮与熄灭的星光圣诞树"></canvas>
+<div class="greeting" id="greeting"><strong>MERRY CHRISTMAS</strong><small>愿 · 星 · 光 · 常 · 在</small></div>
+<div id="menu" aria-label="壁纸样式"><button id="tree" aria-pressed="true">星光树</button><button id="circuit" aria-pressed="false">电路树</button><button id="text" title="显示或隐藏祝福语" aria-label="显示或隐藏祝福语" aria-pressed="true">Aa</button></div>
+<script>
+"use strict";
+(() => {
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:true});
+const TAU=Math.PI*2,CYCLE=60,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+let seed=20261225;
+function rnd(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr}
+const palette=['#ffd38b','#fff0c3','#fcbb61','#e6fff3','#a8e4d2','#e7a0a0'];
+const pine=['#497e6d','#447d6a','#a0bda1','#34635c','#95b39e','#e8e3bd','#d2c7a4'];
+const sprites={};
+function sprite(color){
+ if(sprites[color])return sprites[color];
+ let c=document.createElement('canvas');c.width=c.height=96;
+ const g=c.getContext('2d'),grad=g.createRadialGradient(48,48,0,48,48,48);
+ grad.addColorStop(0,'#ffffff');grad.addColorStop(.075,color);grad.addColorStop(.19,color+'dc');grad.addColorStop(.39,color+'39');grad.addColorStop(1,color+'00');
+ g.fillStyle=grad;g.fillRect(0,0,96,96);return sprites[color]=c;
+}
+palette.forEach(sprite);sprite('#ffe1a4');sprite('#9bdcce');sprite('#ffffff');
+const needles=[],filament=[],lamps=[],snow=[],stars=[],gifts=[];
+function radius(y){return (0.038+0.415*y)*(0.87+0.13*Math.sin(y*TAU*6-1.3));}
+function point(y,a,r){return {x:Math.cos(a)*r,z:Math.sin(a)*r,y};}
+for(let i=0;i<2800;i++){
+ const y=Math.pow(rnd(),.66)*.96+.018,a=rnd()*TAU,r=radius(y)*(.46+.56*Math.pow(rnd(),.44));
+ needles.push({...point(y,a,r),s:.47+rnd()*.98,col:pine[Math.floor(rnd()*pine.length)],phase:rnd()*TAU,alpha:.20+rnd()*.53});
+}
+for(let i=0;i<1400;i++){
+ const y=.025+i/1400*.96,a=y*TAU*5.45,r=radius(y)*1.04+(rnd()-.5)*.016;
+ filament.push({...point(y+(rnd()-.5)*.009,a,r),s:.43+rnd()*.89,phase:rnd()*TAU});
+}
+for(let i=0;i<90;i++){
+ const y=.045+.925*(i+.3)/90,a=y*TAU*5.45+(rnd()-.5)*.23,r=radius(y)*1.05;
+ lamps.push({...point(y,a,r),s:1.9+rnd()*1.65,col:palette[Math.floor(rnd()*palette.length)],phase:rnd()*TAU,frequency:.42+rnd()*.87});
+}
+const onOrder=shuffle([...lamps.keys()]),offOrder=shuffle([...lamps.keys()]);
+onOrder.forEach((n,i)=>{lamps[n].on=i<5?0.15*i:1.3+((i-5)/(lamps.length-6))*20});
+offOrder.forEach((n,i)=>{lamps[n].off=36+19*i/(lamps.length-1)});
+for(let i=0;i<152;i++)stars.push({x:rnd(),y:rnd(),s:.2+rnd()*1.1,phase:rnd()*TAU,alpha:.12+rnd()*.42});
+for(let i=0;i<90;i++)snow.push({x:rnd(),y:rnd(),s:.4+rnd()*1.2,speed:.004+rnd()*.012,phase:rnd()*TAU});
+for(let i=0;i<10;i++){const a=i*TAU/10+.35,y=.16+i*.075,r=radius(y)*1.12;gifts.push({...point(y,a,r),s:.025+rnd()*.012,col:['#8e3d47','#49796c','#ad8856','#4b6d8e'][i%4],phase:i});}
+let w=1,h=1,dpr=1,unit=1,cx=0,top=0;
+function resize(){
+ w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(10000000/(w*h)));
+ canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);
+ unit=Math.min(h*.717,w*.87);cx=w/2;top=(h-unit)*.355+unit*.035;
+}
+addEventListener('resize',resize);resize();
+let mode='tree',greeting=true;
+try{const m=localStorage.getItem('christmas-style');if(m==='circuit')mode=m;greeting=localStorage.getItem('christmas-greeting')!=='false';}catch(e){}
+function applyMode(){document.getElementById('tree').setAttribute('aria-pressed',mode==='tree');document.getElementById('circuit').setAttribute('aria-pressed',mode==='circuit');document.getElementById('text').setAttribute('aria-pressed',greeting);document.getElementById('greeting').hidden=!greeting;}
+function change(m){mode=m;try{localStorage.setItem('christmas-style',m)}catch(e){}applyMode()}
+document.getElementById('tree').onclick=()=>change('tree');document.getElementById('circuit').onclick=()=>change('circuit');
+document.getElementById('text').onclick=()=>{greeting=!greeting;try{localStorage.setItem('christmas-greeting',greeting)}catch(e){}applyMode()};
+applyMode();
+const s= (x)=>Math.max(.55,x*unit/700);
+function dot(x,y,r,color,alpha){ctx.globalAlpha=clamp(alpha);ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+function glow(x,y,r,color,alpha){ctx.globalAlpha=clamp(alpha);ctx.drawImage(sprite(color),x-r,y-r,2*r,2*r);}
+function envelope(p,on,off){return smooth((p-on)/.82)*(1-smooth((p-off)/1.35));}
+function power(p,l){let e=envelope(p,l.on,l.off);let tw=.78+.12*Math.sin(p*l.frequency*TAU+l.phase)+.10*Math.sin(p*TAU*.27+l.phase*2);return e*tw;}
+function star(x,y,r,a){
+ glow(x,y,r*4.6,'#ffe1a4',a*.78);glow(x,y,r*2,'#ffe1a4',a*.45);
+ ctx.globalAlpha=.23+.77*a;ctx.beginPath();for(let i=0;i<10;i++){let angle=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.43:r;let xx=x+Math.cos(angle)*rr,yy=y+Math.sin(angle)*rr; i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}
+ ctx.closePath();const g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,'#fffdf0');g.addColorStop(.6,'#ffe0a1');g.addColorStop(1,'#af7440');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#fff4d5';ctx.lineWidth=Math.max(.6,r*.035);ctx.stroke();
+}
+function starPower(p){return .08+.92*envelope(p,21.6,53.9)*(.87+.13*Math.sin(p*1.6));}
+function sky(t){
+ for(const q of stars){dot(q.x*w,q.y*h,q.s, '#d9eedf',q.alpha*(.7+.3*Math.sin(t*.41+q.phase)));}
+ for(const q of snow){const y=((q.y+t*q.speed)%1)*h,x=(q.x+.014*Math.sin(t*.22+q.phase))*w;dot(x,y,q.s,'#e7f3f1',.16+.22*(.5+.5*Math.sin(q.phase+t*.3)));}
+ ctx.globalAlpha=1;
+ const floorY=top+unit*1.022;
+ ctx.save();ctx.translate(cx,floorY);ctx.scale(1,.19);
+ let grad=ctx.createRadialGradient(0,0,0,0,0,unit*.56);grad.addColorStop(0,'#56887525');grad.addColorStop(.52,'#244b4024');grad.addColorStop(1,'#00000000');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,unit*.56,0,TAU);ctx.fill();
+ for(let k=1;k<4;k++){ctx.globalAlpha=.12/k;ctx.strokeStyle='#7f9e8b';ctx.lineWidth=s(.72);ctx.beginPath();ctx.arc(0,0,unit*(.35+k*.053),0,TAU);ctx.stroke()}
+ ctx.restore();
+}
+function drawTree(t,p){
+ const a=t/CYCLE*TAU*.95,ca=Math.cos(a),sa=Math.sin(a);
+ function project(q){let x=q.x*ca-q.z*sa,z=q.z*ca+q.x*sa;let k=1+z*.15;return {x:cx+x*unit*k,y:top+q.y*unit-z*unit*.085,z};}
+ let level=0;for(const l of lamps)level+=power(p,l);level/=lamps.length;
+ const glowBase=.22+level*.78;
+ // Fine golden trunk and evergreen particles.
+ ctx.globalAlpha=.25;ctx.strokeStyle='#bba379';ctx.lineWidth=s(2);ctx.beginPath();ctx.moveTo(cx,top+unit*.88);ctx.lineTo(cx,top+unit*1.025);ctx.stroke();
+ for(const q of needles){const v=project(q);dot(v.x,v.y,s(q.s),q.col,q.alpha*(.29+level*1.36)*(v.z<0?.62:1)*(.70+.30*Math.sin(q.phase+t*.72)));}
+ for(const q of filament){const v=project(q);const band=(.20+.80*level)*(v.z<0?.52:1);dot(v.x,v.y,s(q.s), '#ffdaa1',band*(.35+.50*(.5+.5*Math.sin(q.phase+t*.85))));}
+ // Light bulbs in back-to-front order.
+ const ordered=lamps.map(l=>({l,v:project(l)})).sort((a,b)=>a.v.z-b.v.z);
+ for(const {l,v} of ordered){let b=power(p,l),size=s(l.s);dot(v.x,v.y,size*.62,'#947b51',.19);if(b>.006){glow(v.x,v.y,size*6,l.col,b*(v.z<0?.70:1));dot(v.x,v.y,size*.63,l.col,b);dot(v.x,v.y,size*.28,'#fffef4',b);}}
+ // Little wrapped ornaments are shaded in depth, never solid slabs.
+ for(const g of gifts){const v=project(g);if(v.z<-.08)continue;let sz=g.s*unit,b=(.38+.62*glowBase)*smooth((v.z+.08)/.10);
+ ctx.save();ctx.translate(v.x,v.y);ctx.rotate(.09*Math.sin(g.phase));ctx.globalAlpha=b;let shade=ctx.createLinearGradient(-sz,0,sz,0);shade.addColorStop(0,g.col);shade.addColorStop(.7,g.col);shade.addColorStop(1,'#1c252d');ctx.fillStyle=shade;ctx.fillRect(-sz*.5,-sz*.45,sz,sz*.9);ctx.fillStyle='#e9cba0';ctx.fillRect(-sz*.065,-sz*.45,sz*.13,sz*.9);ctx.fillRect(-sz*.5,-sz*.05,sz,sz*.12);ctx.strokeStyle='#efd6a3';ctx.lineWidth=s(.9);ctx.beginPath();ctx.ellipse(-sz*.15,-sz*.55,sz*.18,sz*.09,-.55,0,TAU);ctx.ellipse(sz*.15,-sz*.55,sz*.18,sz*.09,.55,0,TAU);ctx.stroke();ctx.restore();
+ }
+ star(cx,top-unit*.041,unit*.036,starPower(p));
+}
+const nodes=[];
+for(let i=0;i<8;i++){
+ const y=.10+i*.105,span=.085+i*.046;
+ const n=3+Math.floor(i/2)*2;
+ for(let j=0;j<n;j++){const x=-span+(2*span*j/(n-1));nodes.push({x,y:y+.022*(j%2),i,j,col:palette[(i+j)%palette.length],phase:rnd()*TAU,on:0,off:0,frequency:.45+rnd()*.65});}
+}
+shuffle([...nodes.keys()]).forEach((n,i)=>{nodes[n].on=i<4?i*.2:1.3+20*(i-4)/(nodes.length-5)});
+shuffle([...nodes.keys()]).forEach((n,i)=>{nodes[n].off=36+19*i/(nodes.length-1)});
+function wire(points,alpha,col='#a6ded0',width=1.2){ctx.globalAlpha=alpha;ctx.strokeStyle=col;ctx.lineWidth=s(width);ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(cx+x*unit,top+y*unit):ctx.moveTo(cx+x*unit,top+y*unit));ctx.stroke()}
+function resistor(x,y,alpha){const xx=cx+x*unit,yy=top+y*unit;ctx.globalAlpha=alpha;ctx.fillStyle='#0b2424';ctx.strokeStyle='#b7e3d6';ctx.lineWidth=s(1.1);ctx.fillRect(xx-unit*.015,yy-unit*.009,unit*.03,unit*.018);ctx.strokeRect(xx-unit*.015,yy-unit*.009,unit*.03,unit*.018);}
+function drawCircuit(t,p){
+ let total=nodes.reduce((v,l)=>v+power(p,l),0)/nodes.length;
+ const opacity=.32+.48*total;
+ for(let i=0;i<8;i++){
+ const y=.10+i*.105,span=.085+i*.046;
+ wire([[-span,y+.022],[-span,y],[-span*.75,y],[-span*.75,y-.026],[span*.75,y-.026],[span*.75,y],[span,y],[span,y+.022],[span,y+.064],[span*.85,y+.064],[span*.85,y+.077],[-span*.85,y+.077],[-span*.85,y+.064],[-span,y+.064],[-span,y+.022]],opacity,'#94dccc');
+ wire([[-span,y+.039],[-span*.31,y+.039],[-span*.31,y+.013],[span*.35,y+.013],[span*.35,y+.05],[span,y+.05]],opacity*.75,'#7cb6b4');
+ resistor(-span*.47,y+.039,opacity);if(i%2===0)resistor(span*.51,y+.077,opacity);
+ if(i<7)wire([[span*.25,y+.077],[span*.25,y+.102],[-span*.20,y+.102],[-span*.20,y+.105]],opacity*.72,'#83bcb1');
+ }
+ wire([[0,.035],[0,.074]],opacity);wire([[-.074,.912],[-.074,1.01],[.074,1.01],[.074,.912]],opacity);resistor(0,1.01,opacity);
+ for(const l of nodes){const x=cx+l.x*unit,y=top+l.y*unit;let b=power(p,l),r=unit*.011;
+ ctx.globalAlpha=1;ctx.fillStyle='#0a1b1e';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+ glow(x,y,r*2.8,l.col,b*.88);ctx.globalAlpha=.29+.69*b;ctx.strokeStyle=b>.1?l.col:'#b2d5ca';ctx.lineWidth=s(1.3);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.moveTo(x-r*.64,y-r*.64);ctx.lineTo(x+r*.64,y+r*.64);ctx.moveTo(x+r*.64,y-r*.64);ctx.lineTo(x-r*.64,y+r*.64);ctx.stroke();
+ }
+ star(cx,top-unit*.041,unit*.036,starPower(p));
+}
+let elapsed=0,last=0,lastDraw=-Infinity,fps=30,paused=false,manual=false;
+function render(t){ctx.globalAlpha=1;ctx.clearRect(0,0,w,h);const p=((t%CYCLE)+CYCLE)%CYCLE;sky(t);mode==='tree'?drawTree(t,p):drawCircuit(t,p);ctx.globalAlpha=1;}
+function loop(now){requestAnimationFrame(loop);if(manual)return;if(!last)last=now;let dt=Math.min(.12,(now-last)/1000);last=now;if(paused||document.hidden)return;elapsed+=dt;if(now-lastDraw>=1000/fps-1){lastDraw=now;render(elapsed)}}
+window.wallpaperPropertyListener={
+ applyGeneralProperties(props){if(props.fps)fps=clamp(Number(props.fps)||30,5,60)},
+ setPaused(isPaused){paused=!!isPaused;last=0}
+};
+document.addEventListener('visibilitychange',()=>{last=0});
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m')change(mode==='tree'?'circuit':'tree');if(e.key===' '){e.preventDefault();paused=!paused;last=0}});
+/* Deterministic test hook. Playback resumes on reload. */
+window.wallpaperPreview={seek(t,m){manual=true;if(m)change(m);render(t);return {phase:t%CYCLE,lit:(mode==='tree'?lamps:nodes).filter(l=>power(t%CYCLE,l)>.15).length,total:mode==='tree'?lamps.length:nodes.length,mode,canvas:[canvas.width,canvas.height]};},resume(){manual=false;last=0}};
+render(0);requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
